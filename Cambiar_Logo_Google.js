@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Google Personalizado - Izan (Definitivo Sin Botones)
+// @name         Google Personalizado - Izan (Definitivo Sin Botones ni Hueco)
 // @namespace    http://tampermonkey.net/
-// @version      24.2
-// @description  Esquina derecha grande, centro elevado, responsive, tamaño mínimo, sin botones y menús siempre por encima
+// @version      24.7
+// @description  Esquina derecha grande intacta, sin logo original, sin anuncio de Fitbit, sin botones inferiores y sin hueco
 // @match        *://www.google.com/*
 // @match        *://google.es/*
 // @grant        none
@@ -15,7 +15,7 @@
     if (window.location.pathname.startsWith('/search')) return;
 
     const cssStyles = `
-      /* Ocultar elementos originales sobrantes de Google */
+      /* Ocultar elementos originales sobrantes de Google y promociones */
       img[alt="Google"],
       svg[aria-label="Google"],
       .lnXdpd,
@@ -25,15 +25,47 @@
       .c93Gbe, 
       footer, 
       div[role="contentinfo"],
+      .FPdoLc,
       .lJ9FBc,
       .tfB0Bf,
       #SIvCob,
       #gws-output-pages-elements-homepage_additional_languages__als,
-      .qarstb {
+      .qarstb,
+      .vcVZ7d,
+      #prm,
+      .SwDSDf {
         display: none !important;
       }
 
-      /* ESQUINA SUPERIOR DERECHA: Fija arriba a la derecha y siempre en la capa superior */
+      /* Colapsar a 0 cualquier rastro de la caja de botones dentro del desplegable y quitar el hueco */
+      .UUbT9 .lJ9FBc,
+      .UUbT9 .tfB0Bf,
+      .UUbT9 center {
+        display: none !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        max-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        overflow: hidden !important;
+      }
+
+      /* Ajustar el contenedor de la lista de sugerencias para que cierre pegado abajo */
+      .aajZCb,
+      .aajBba {
+        padding-bottom: 6px !important;
+        height: auto !important;
+        min-height: 0 !important;
+      }
+
+      .mkHrUc,
+      .erkvQe {
+        padding-bottom: 4px !important;
+        margin-bottom: 0 !important;
+      }
+
+      /* ESQUINA SUPERIOR DERECHA: Fija arriba a la derecha y ampliada con scale(1.35) */
       .n1xJcf, 
       .o3j99.n1xJcf {
         position: fixed !important;
@@ -56,8 +88,7 @@
         pointer-events: auto !important;
       }
 
-      /* Escalar únicamente la barra de botones superior (Gmail, Imágenes, Iconos) y no el iframe desplegable */
-      .gb_Ed, .gb_Fd, .gb_Ad, #gb > div:first-child {
+      #gb, .gb_Ed, .gb_Fd, .gb_Ad {
         transform: scale(1.35) !important;
         transform-origin: top right !important;
       }
@@ -366,13 +397,42 @@
     `;
 
     function limpiarElementosSobrantes() {
-        document.querySelectorAll('img[alt="Google"], svg[aria-label="Google"], .lnXdpd, .k1zIA, .LLD4me').forEach(el => {
+        // Eliminar el logo original de Google y contenedores promocionales
+        document.querySelectorAll('img[alt="Google"], svg[aria-label="Google"], .lnXdpd, .k1zIA, .LLD4me, .vcVZ7d, #prm, .SwDSDf').forEach(el => {
             el.remove();
         });
 
-        // Eliminar selectores específicos de los botones inferiores en cuanto aparecen
-        document.querySelectorAll('.FPdoLc, input[name="btnK"], input[name="btnI"]').forEach(el => {
-            el.remove();
+        // Ocultar y colapsar los contenedores de los botones inferiores sin romper el árbol DOM de Google
+        document.querySelectorAll('.FPdoLc, .lJ9FBc, .tfB0Bf, input[name="btnK"], input[name="btnI"]').forEach(el => {
+            el.style.setProperty('display', 'none', 'important');
+            el.style.setProperty('height', '0px', 'important');
+            el.style.setProperty('margin', '0px', 'important');
+            el.style.setProperty('padding', '0px', 'important');
+        });
+
+        // Ocultar el enlace inferior "Más información" / "Denunciar predicciones" del desplegable que genera hueco
+        document.querySelectorAll('.UUbT9 a').forEach(a => {
+            const txt = a.textContent.trim().toLowerCase();
+            if (txt.includes('más información') || txt.includes('denunciar') || txt.includes('learn more') || txt.includes('report')) {
+                if (a.parentElement && a.parentElement.parentElement && !a.parentElement.classList.contains('UUbT9')) {
+                    a.parentElement.style.setProperty('display', 'none', 'important');
+                } else {
+                    a.style.setProperty('display', 'none', 'important');
+                }
+            }
+        });
+
+        // Ocultar enlaces de Sobre Google / Tienda y el mensaje promocional de Fitbit
+        document.querySelectorAll('a, p, span, div').forEach(el => {
+            if (el.children.length === 0 && el.textContent) {
+                const txt = el.textContent.trim();
+                if (txt.includes('Fitbit Edge') || txt.includes('¡Recién lanzado!')) {
+                    el.style.setProperty('display', 'none', 'important');
+                    if (el.parentElement && el.parentElement.tagName !== 'BODY' && !el.parentElement.id.includes('izan')) {
+                        el.parentElement.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            }
         });
 
         document.querySelectorAll('a').forEach(a => {
@@ -407,7 +467,6 @@
         if (!contenedorTotal) {
             contenedorTotal = document.createElement('div');
             contenedorTotal.id = 'izan-contenedor-total';
-            // Insertar al principio del body para que cualquier popup posterior de Google quede por encima en el DOM
             document.body.prepend(contenedorTotal);
         }
 
