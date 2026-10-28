@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Google Personalizado - Izan (Definitivo Sin Botones ni Hueco)
+// @name         Google Personalizado - Izan (Definitivo Sin Fallos)
 // @namespace    http://tampermonkey.net/
-// @version      24.7
-// @description  Esquina derecha grande intacta, sin logo original, sin anuncio de Fitbit, sin botones inferiores y sin hueco
+// @version      25.0
+// @description  Eliminación real de "Denunciar predicciones inadecuadas" en todo el DOM y bordes redondeados intactos
 // @match        *://www.google.com/*
 // @match        *://google.es/*
 // @grant        none
@@ -15,7 +15,7 @@
     if (window.location.pathname.startsWith('/search')) return;
 
     const cssStyles = `
-      /* Ocultar elementos originales sobrantes de Google y promociones */
+      /* Ocultar elementos originales sobrantes de Google, promociones y el botón de denunciar predicciones */
       img[alt="Google"],
       svg[aria-label="Google"],
       .lnXdpd,
@@ -31,6 +31,12 @@
       #SIvCob,
       #gws-output-pages-elements-homepage_additional_languages__als,
       .qarstb,
+      .ijnCbb,
+      .MG7lrf,
+      .osc,
+      .J9372d,
+      [jsname="i377Ge"],
+      [jsname="E2SX0e"],
       .vcVZ7d,
       #prm,
       .SwDSDf {
@@ -205,11 +211,6 @@
         background: #fff !important;
         overflow: hidden !important;
         z-index: 2 !important;
-      }
-
-      .emcav .RNNXgb {
-        border-bottom-left-radius: 0 !important;
-        border-bottom-right-radius: 0 !important;
       }
 
       .UUbT9 {
@@ -403,37 +404,49 @@
         });
 
         // Ocultar y colapsar los contenedores de los botones inferiores sin romper el árbol DOM de Google
-        document.querySelectorAll('.FPdoLc, .lJ9FBc, .tfB0Bf, input[name="btnK"], input[name="btnI"]').forEach(el => {
+        document.querySelectorAll('.FPdoLc, .lJ9FBc, .tfB0Bf, .ijnCbb, .MG7lrf, .osc, .J9372d, [jsname="i377Ge"], [jsname="E2SX0e"], input[name="btnK"], input[name="btnI"]').forEach(el => {
             el.style.setProperty('display', 'none', 'important');
             el.style.setProperty('height', '0px', 'important');
             el.style.setProperty('margin', '0px', 'important');
             el.style.setProperty('padding', '0px', 'important');
         });
 
-        // Ocultar el enlace inferior "Más información" / "Denunciar predicciones" del desplegable que genera hueco
-        document.querySelectorAll('.UUbT9 a').forEach(a => {
-            const txt = a.textContent.trim().toLowerCase();
-            if (txt.includes('más información') || txt.includes('denunciar') || txt.includes('learn more') || txt.includes('report')) {
-                if (a.parentElement && a.parentElement.parentElement && !a.parentElement.classList.contains('UUbT9')) {
-                    a.parentElement.style.setProperty('display', 'none', 'important');
-                } else {
-                    a.style.setProperty('display', 'none', 'important');
-                }
+        // Buscar en TODO el documento cualquier nodo que contenga "Denunciar predicciones", "Más información" o el anuncio de Fitbit
+        document.querySelectorAll('form *, body > div *').forEach(el => {
+            if (el.id === 'izan-contenedor-total' || el.id === 'logo-izan' || el.id === 'btn-buscar-izan') return;
+            if (el.closest('#gb') || el.closest('.n1xJcf')) return;
+
+            const txt = (el.textContent || '').trim().toLowerCase();
+            if (!txt) return;
+
+            // Si el elemento tiene poco texto y coincide exactamente con los textos molestos, lo ocultamos de raíz
+            if (
+                txt === 'denunciar predicciones inadecuadas' ||
+                txt === 'report inappropriate predictions' ||
+                txt === 'más información' ||
+                txt === 'learn more' ||
+                (el.children.length === 0 && (txt.includes('denunciar predicciones') || txt.includes('fitbit edge') || txt.includes('¡recién lanzado!')))
+            ) {
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('visibility', 'hidden', 'important');
+                el.style.setProperty('opacity', '0', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
             }
         });
 
-        // Ocultar enlaces de Sobre Google / Tienda y el mensaje promocional de Fitbit
-        document.querySelectorAll('a, p, span, div').forEach(el => {
-            if (el.children.length === 0 && el.textContent) {
-                const txt = el.textContent.trim();
-                if (txt.includes('Fitbit Edge') || txt.includes('¡Recién lanzado!')) {
-                    el.style.setProperty('display', 'none', 'important');
-                    if (el.parentElement && el.parentElement.tagName !== 'BODY' && !el.parentElement.id.includes('izan')) {
-                        el.parentElement.style.setProperty('display', 'none', 'important');
-                    }
-                }
+        // Asegurar que la barra tenga bordes inferiores rectos SOLO cuando la lista de sugerencias esté realmente visible
+        const barraCapsula = document.querySelector('.RNNXgb');
+        const listaSugerencias = document.querySelector('.UUbT9');
+        if (barraCapsula && listaSugerencias) {
+            const desplegableAbierto = listaSugerencias.offsetHeight > 15;
+            if (desplegableAbierto) {
+                barraCapsula.style.setProperty('border-bottom-left-radius', '0px', 'important');
+                barraCapsula.style.setProperty('border-bottom-right-radius', '0px', 'important');
+            } else {
+                barraCapsula.style.setProperty('border-bottom-left-radius', '29px', 'important');
+                barraCapsula.style.setProperty('border-bottom-right-radius', '29px', 'important');
             }
-        });
+        }
 
         document.querySelectorAll('a').forEach(a => {
             const texto = a.textContent.trim();
