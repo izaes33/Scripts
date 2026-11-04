@@ -1,0 +1,104 @@
+// ==UserScript==
+// @name         ThePowerMBA - Mover Bloques Abajo y Enmarcar Botones (Izan)
+// @namespace    http://tampermonkey.net/
+// @version      2.0
+// @description  Mueve "Próximas clases", "Continúa donde lo dejaste" y "Recursos/Notificaciones" al final de la página y enmarca todos los botones por igual
+// @match        https://app.thepowermba.com/*
+// @grant        none
+// @run-at       document-end
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    const cssStyles = `
+      /* 1. Enmarcar todos los botones de Recursos y de Próximas clases con el mismo estilo */
+      .shortcut-card_container__HgXry,
+      .upcoming-event-card_article__r7tyU,
+      .home_boardNotificationInnerContainer__ocOhI button {
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        border-radius: 10px !important;
+        padding: 12px 16px !important;
+        margin-bottom: 10px !important;
+        background-color: rgba(255, 255, 255, 0.03) !important;
+        box-sizing: border-box !important;
+        transition: border-color 0.2s ease, background-color 0.2s ease !important;
+      }
+
+      .shortcut-card_container__HgXry:hover,
+      .upcoming-event-card_article__r7tyU:hover,
+      .home_boardNotificationInnerContainer__ocOhI button:hover {
+        border-color: rgba(255, 255, 255, 0.45) !important;
+        background-color: rgba(255, 255, 255, 0.07) !important;
+      }
+
+      /* Separación limpia para los bloques movidos al final */
+      #izan-bloques-movidos {
+        margin-top: 48px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 32px !important;
+        width: 100% !important;
+      }
+
+      /* Ajustar margen superior de "Tus programas" ahora que queda arriba */
+      .home_promotionListTitle__Rbtnu {
+        margin-top: 12px !important;
+      }
+    `;
+
+    function inyectarEstilos() {
+        if (document.getElementById('estilos-thepower-izan')) return;
+        const styleSheet = document.createElement('style');
+        styleSheet.id = 'estilos-thepower-izan';
+        styleSheet.textContent = cssStyles;
+        (document.head || document.documentElement).appendChild(styleSheet);
+    }
+
+    function reordenarSecciones() {
+        // Contenedor general donde termina "Tus programas" y las tarjetas de cursos
+        const subSection = document.querySelector('.home_subSection__VBP7B');
+        const listaPromociones = document.querySelector('[data-testid="promotion-list"]');
+        if (!subSection || !listaPromociones) return;
+
+        // Elementos que marcaste en azul en tu captura:
+        // 1. Contenedor de "Próximas clases en directo" + "Continua donde lo dejaste"
+        const bloqueClasesYMicro = document.querySelector('[data-testid="upcoming-powerlearning-events"]')?.parentElement;
+        // 2. Contenedor de "Recursos" + "Tablero de notificaciones"
+        const bloqueRecursos = document.querySelector('.home_resourcesSection__uPeMf');
+
+        // Crear un contenedor al final del todo (debajo de Tus programas) si no existe
+        let contenedorFinal = document.getElementById('izan-bloques-movidos');
+        if (!contenedorFinal) {
+            contenedorFinal = document.createElement('div');
+            contenedorFinal.id = 'izan-bloques-movidos';
+            subSection.appendChild(contenedorFinal);
+        } else if (subSection.lastElementChild !== contenedorFinal) {
+            // Asegurar que siempre esté abajo del todo después de la lista de programas
+            subSection.appendChild(contenedorFinal);
+        }
+
+        // Mover "Próximas clases" y "Continúa donde lo dejaste" abajo
+        if (bloqueClasesYMicro && !contenedorFinal.contains(bloqueClasesYMicro)) {
+            contenedorFinal.appendChild(bloqueClasesYMicro);
+        }
+
+        // Mover "Recursos" y "Tablero de notificaciones" justo debajo
+        if (bloqueRecursos && !contenedorFinal.contains(bloqueRecursos)) {
+            contenedorFinal.appendChild(bloqueRecursos);
+        }
+    }
+
+    function aplicarCambios() {
+        inyectarEstilos();
+        reordenarSecciones();
+    }
+
+    // Ejecución inicial y observador para cambios de ruta en Next.js / React
+    aplicarCambios();
+    const interval = setInterval(aplicarCambios, 200);
+    setTimeout(() => clearInterval(interval), 6000);
+
+    const observer = new MutationObserver(aplicarCambios);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
