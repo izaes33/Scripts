@@ -1,38 +1,112 @@
 // ==UserScript==
 // @name         ThePowerMBA - Mover Bloques Abajo y Enmarcar Botones (Izan)
 // @namespace    http://tampermonkey.net/
-// @version      2.0
-// @description  Mueve "Próximas clases", "Continúa donde lo dejaste" y "Recursos/Notificaciones" al final de la página y enmarca todos los botones por igual
+// @version      5.0
+// @description  Mueve los bloques secundarios abajo del todo y enmarca todos los botones azules exactamente igual que las cajas de cursos amarillas
 // @match        https://app.thepowermba.com/*
 // @grant        none
 // @run-at       document-end
 // ==/UserScript==
 
-(function() {
+(function () {
     'use strict';
 
+    // Selectores exactos de todos los elementos señalados en azul (y los que aparecen al pulsar "Mostrar más")
+    const SELECTORES_BOTONES_AZULES = [
+        '.shortcut-card_container__HgXry',                         // Todos los botones de Recursos (visibles y ocultos)
+        '[class*="shortcut-card_container"]',                      // Respaldo por si cambia el hash de CSS Modules
+        '.home_boardNotificationInnerContainer__ocOhI button',     // Botón de "Ver todas las notificaciones"
+        'button[data-testid="next-class-button"]',                 // Botones "Siguiente unidad"
+        '.promotion-buttons_favButton__Qz7My button',              // Botones "Mis unidades didácticas favoritas"
+        'button[data-testid="see-all-button"]',                    // Botones "Ver todo" (referencia en tarjetas)
+        '.home_showMoreButton__XGs_3',                             // Botón "Mostrar 2 más"
+        '.upcoming-event-card_article__r7tyU'                      // Tarjetas de "Próximas clases en directo"
+    ].join(', ');
+
     const cssStyles = `
-      /* 1. Enmarcar todos los botones de Recursos y de Próximas clases con el mismo estilo */
-      .shortcut-card_container__HgXry,
-      .upcoming-event-card_article__r7tyU,
-      .home_boardNotificationInnerContainer__ocOhI button {
-        border: 1px solid rgba(255, 255, 255, 0.22) !important;
-        border-radius: 10px !important;
-        padding: 12px 16px !important;
-        margin-bottom: 10px !important;
-        background-color: rgba(255, 255, 255, 0.03) !important;
+      /* Variables por defecto basadas en el marco amarillo (li.css-ttp3cp y botón "Ver todo") */
+      :root {
+        --izan-border-color: rgba(255, 255, 255, 0.2);
+        --izan-border-radius: 8px;
+        --izan-bg-color: transparent;
+      }
+
+      /* Aplicar exactamente el mismo marco de la caja amarilla a todos los botones señalados en azul */
+      ${SELECTORES_BOTONES_AZULES} {
+        border: 1px solid var(--izan-border-color) !important;
+        border-color: var(--izan-border-color) !important;
+        border-radius: var(--izan-border-radius) !important;
+        background-color: var(--izan-bg-color) !important;
+        box-shadow: inset 0 0 0 1px var(--izan-border-color) !important;
+        --darkreader-inline-border: var(--izan-border-color) !important;
+        --darkreader-inline-border-short: 1px solid var(--izan-border-color) !important;
+        --darkreader-inline-bgcolor: transparent !important;
         box-sizing: border-box !important;
-        transition: border-color 0.2s ease, background-color 0.2s ease !important;
+        text-decoration: none !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
       }
 
-      .shortcut-card_container__HgXry:hover,
-      .upcoming-event-card_article__r7tyU:hover,
-      .home_boardNotificationInnerContainer__ocOhI button:hover {
+      /* Quitar subrayado interno en "Mis unidades didácticas favoritas" y centrarlo como botón enmarcado */
+      .promotion-buttons_favButton__Qz7My button,
+      .promotion-buttons_favButton__Qz7My button span {
+        text-decoration: none !important;
+      }
+      .promotion-buttons_favButton__Qz7My button {
+        width: 100% !important;
+        min-height: 40px !important;
+        padding: 8px 12px !important;
+        margin-top: 8px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+
+      /* Ajustar botones de Recursos para que el marco los rodee limpiamente con el mismo aire que el bloque amarillo */
+      .shortcut-card_container__HgXry,
+      [class*="shortcut-card_container"] {
+        padding: 14px 18px !important;
+        width: 100% !important;
+      }
+
+      /* Ajustar el botón de "Ver todas las notificaciones" sin doble borde interno */
+      .home_boardNotificationInnerContainer__ocOhI button {
+        width: 100% !important;
+        padding: 14px 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .home_boardNotificationViewAllItem__zWTfd,
+      .home_boardNotificationItemViewAll__QMqM4 {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .home_boardNotificationItemViewAll__QMqM4 h3 {
+        text-decoration: none !important;
+        margin: 0 !important;
+      }
+
+      /* Ajustar el botón "Mostrar 2 más" */
+      .home_showMoreButton__XGs_3 {
+        padding: 8px 18px !important;
+        margin: 14px auto 0 auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+      }
+
+      /* Hover sutil idéntico para todos */
+      ${SELECTORES_BOTONES_AZULES.split(', ').map(s => `${s}:hover`).join(', ')} {
         border-color: rgba(255, 255, 255, 0.45) !important;
-        background-color: rgba(255, 255, 255, 0.07) !important;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45) !important;
+        background-color: rgba(255, 255, 255, 0.05) !important;
       }
 
-      /* Separación limpia para los bloques movidos al final */
+      /* Contenedor de los bloques movidos al final de la página */
       #izan-bloques-movidos {
         margin-top: 48px !important;
         display: flex !important;
@@ -41,63 +115,93 @@
         width: 100% !important;
       }
 
-      /* Ajustar margen superior de "Tus programas" ahora que queda arriba */
       .home_promotionListTitle__Rbtnu {
         margin-top: 12px !important;
       }
     `;
 
     function inyectarEstilos() {
-        if (document.getElementById('estilos-thepower-izan')) return;
-        const styleSheet = document.createElement('style');
-        styleSheet.id = 'estilos-thepower-izan';
-        styleSheet.textContent = cssStyles;
-        (document.head || document.documentElement).appendChild(styleSheet);
+        let styleSheet = document.getElementById('estilos-thepower-izan');
+        if (!styleSheet) {
+            styleSheet = document.createElement('style');
+            styleSheet.id = 'estilos-thepower-izan';
+            (document.head || document.documentElement).appendChild(styleSheet);
+        }
+        if (styleSheet.textContent !== cssStyles) {
+            styleSheet.textContent = cssStyles;
+        }
+    }
+
+    function sincronizarMarcoConAmarillo() {
+        // 1. Tomamos como referencia exacta la fila señalada en amarillo (li.css-ttp3cp) o el botón "Ver todo"
+        const cajaAmarilla = document.querySelector('li.css-ttp3cp, .eag464510, button[data-testid="see-all-button"]');
+        let colorBorde = 'rgba(255, 255, 255, 0.2)';
+        let radioBorde = '8px';
+
+        if (cajaAmarilla) {
+            const estilos = window.getComputedStyle(cajaAmarilla);
+            if (estilos.borderTopColor && estilos.borderTopColor !== 'rgba(0, 0, 0, 0)' && estilos.borderTopWidth !== '0px') {
+                colorBorde = estilos.borderTopColor;
+            }
+            if (estilos.borderTopLeftRadius && estilos.borderTopLeftRadius !== '0px') {
+                radioBorde = estilos.borderTopLeftRadius;
+            }
+        }
+
+        document.documentElement.style.setProperty('--izan-border-color', colorBorde);
+        document.documentElement.style.setProperty('--izan-border-radius', radioBorde);
+
+        // 2. Forzar en cada botón azul el mismo estilo inline para que ni React ni Dark Reader lo pisen
+        document.querySelectorAll(SELECTORES_BOTONES_AZULES).forEach(btn => {
+            btn.style.setProperty('border', `1px solid ${colorBorde}`, 'important');
+            btn.style.setProperty('border-color', colorBorde, 'important');
+            btn.style.setProperty('border-radius', radioBorde, 'important');
+            btn.style.setProperty('box-shadow', `inset 0 0 0 1px ${colorBorde}`, 'important');
+            btn.style.setProperty('background-color', 'transparent', 'important');
+            btn.style.setProperty('--darkreader-inline-border', colorBorde, 'important');
+            btn.style.setProperty('--darkreader-inline-border-short', `1px solid ${colorBorde}`, 'important');
+            btn.style.setProperty('--darkreader-inline-bgcolor', 'transparent', 'important');
+        });
     }
 
     function reordenarSecciones() {
-        // Contenedor general donde termina "Tus programas" y las tarjetas de cursos
         const subSection = document.querySelector('.home_subSection__VBP7B');
         const listaPromociones = document.querySelector('[data-testid="promotion-list"]');
         if (!subSection || !listaPromociones) return;
 
-        // Elementos que marcaste en azul en tu captura:
-        // 1. Contenedor de "Próximas clases en directo" + "Continua donde lo dejaste"
         const bloqueClasesYMicro = document.querySelector('[data-testid="upcoming-powerlearning-events"]')?.parentElement;
-        // 2. Contenedor de "Recursos" + "Tablero de notificaciones"
         const bloqueRecursos = document.querySelector('.home_resourcesSection__uPeMf');
 
-        // Crear un contenedor al final del todo (debajo de Tus programas) si no existe
         let contenedorFinal = document.getElementById('izan-bloques-movidos');
         if (!contenedorFinal) {
             contenedorFinal = document.createElement('div');
             contenedorFinal.id = 'izan-bloques-movidos';
             subSection.appendChild(contenedorFinal);
         } else if (subSection.lastElementChild !== contenedorFinal) {
-            // Asegurar que siempre esté abajo del todo después de la lista de programas
             subSection.appendChild(contenedorFinal);
         }
 
-        // Mover "Próximas clases" y "Continúa donde lo dejaste" abajo
         if (bloqueClasesYMicro && !contenedorFinal.contains(bloqueClasesYMicro)) {
             contenedorFinal.appendChild(bloqueClasesYMicro);
         }
 
-        // Mover "Recursos" y "Tablero de notificaciones" justo debajo
         if (bloqueRecursos && !contenedorFinal.contains(bloqueRecursos)) {
             contenedorFinal.appendChild(bloqueRecursos);
         }
     }
 
+    let ejecutando = false;
     function aplicarCambios() {
+        if (ejecutando) return;
+        ejecutando = true;
         inyectarEstilos();
         reordenarSecciones();
+        sincronizarMarcoConAmarillo();
+        ejecutando = false;
     }
 
-    // Ejecución inicial y observador para cambios de ruta en Next.js / React
     aplicarCambios();
-    const interval = setInterval(aplicarCambios, 200);
-    setTimeout(() => clearInterval(interval), 6000);
+    setInterval(aplicarCambios, 300);
 
     const observer = new MutationObserver(aplicarCambios);
     observer.observe(document.documentElement, { childList: true, subtree: true });
