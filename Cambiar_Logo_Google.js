@@ -1,9 +1,10 @@
 // ==UserScript==
-// @name         Google Personalizado - Izan (Definitivo Sin Fallos)
+// @name         Google Personalizado - Izan (V25.3 Definitivo)
 // @namespace    http://tampermonkey.net/
-// @version      25.0
-// @description  Eliminación real de "Denunciar predicciones inadecuadas" en todo el DOM y bordes redondeados intactos
+// @version      25.3
+// @description  Bloqueo estructural definitivo de banners/anuncios, texto legible con Dark Reader y sin fallos en el input
 // @match        *://www.google.com/*
+// @match        *://www.google.es/*
 // @match        *://google.es/*
 // @grant        none
 // @run-at       document-end
@@ -15,9 +16,15 @@
     if (window.location.pathname.startsWith('/search')) return;
 
     const cssStyles = `
-      /* Ocultar elementos originales sobrantes de Google, promociones y el botón de denunciar predicciones */
+      /* Evitar que cualquier etiqueta <style> o <script> interna de Google se muestre como texto */
+      style, script {
+        display: none !important;
+      }
+
+      /* Ocultar elementos originales sobrantes de Google, promociones, lazos/Doodles y el botón de denunciar predicciones */
       img[alt="Google"],
       svg[aria-label="Google"],
+      #hplogo,
       .lnXdpd,
       .k1zIA,
       .LLD4me,
@@ -39,7 +46,10 @@
       [jsname="E2SX0e"],
       .vcVZ7d,
       #prm,
-      .SwDSDf {
+      .SwDSDf,
+      .SzZmKb,
+      .NKcBbd,
+      .L3eUgb > div:not(.n1xJcf):not(:has(#gb)) {
         display: none !important;
       }
 
@@ -266,23 +276,23 @@
         flex-shrink: 0 !important;
       }
 
-      .dRYYxd > *:last-child,
-      .dRYYxd > *:last-child button,
-      .dRYYxd > *:last-child a,
-      .dRYYxd > *:last-child > div {
+      .dRYYxd > *:not(style):not(script):last-child,
+      .dRYYxd > *:not(style):not(script):last-child button,
+      .dRYYxd > *:not(style):not(script):last-child a,
+      .dRYYxd > *:not(style):not(script):last-child > div {
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         box-sizing: border-box !important;
       }
 
-      .dRYYxd > *:last-child {
+      .dRYYxd > *:not(style):not(script):last-child {
         margin-left: 2px !important;
         margin-right: 2px !important;
       }
 
-      .dRYYxd > *:last-child button,
-      .dRYYxd > *:last-child a,
+      .dRYYxd > *:not(style):not(script):last-child button,
+      .dRYYxd > *:not(style):not(script):last-child a,
       .plR5qb {
         padding-left: 14px !important;
         padding-right: 16px !important;
@@ -302,6 +312,7 @@
         overflow: hidden !important;
       }
 
+      /* Texto siempre oscuro (compatible con Dark Reader) y en una sola línea desplazable */
       textarea[name="q"], input[name="q"] {
         font-size: 20px !important;
         line-height: 30px !important;
@@ -311,6 +322,18 @@
         margin: auto 0 !important;
         align-self: center !important;
         resize: none !important;
+        color: #202124 !important;
+        -webkit-text-fill-color: #202124 !important;
+        caret-color: #202124 !important;
+        background: transparent !important;
+        white-space: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: none !important;
+      }
+
+      textarea[name="q"]::-webkit-scrollbar {
+        display: none !important;
       }
 
       #btn-buscar-izan {
@@ -397,79 +420,6 @@
       </div>
     `;
 
-    function limpiarElementosSobrantes() {
-        // Eliminar el logo original de Google y contenedores promocionales
-        document.querySelectorAll('img[alt="Google"], svg[aria-label="Google"], .lnXdpd, .k1zIA, .LLD4me, .vcVZ7d, #prm, .SwDSDf').forEach(el => {
-            el.remove();
-        });
-
-        // Ocultar y colapsar los contenedores de los botones inferiores sin romper el árbol DOM de Google
-        document.querySelectorAll('.FPdoLc, .lJ9FBc, .tfB0Bf, .ijnCbb, .MG7lrf, .osc, .J9372d, [jsname="i377Ge"], [jsname="E2SX0e"], input[name="btnK"], input[name="btnI"]').forEach(el => {
-            el.style.setProperty('display', 'none', 'important');
-            el.style.setProperty('height', '0px', 'important');
-            el.style.setProperty('margin', '0px', 'important');
-            el.style.setProperty('padding', '0px', 'important');
-        });
-
-        // Buscar en TODO el documento cualquier nodo que contenga "Denunciar predicciones", "Más información" o el anuncio de Fitbit
-        document.querySelectorAll('form *, body > div *').forEach(el => {
-            if (el.id === 'izan-contenedor-total' || el.id === 'logo-izan' || el.id === 'btn-buscar-izan') return;
-            if (el.closest('#gb') || el.closest('.n1xJcf')) return;
-
-            const txt = (el.textContent || '').trim().toLowerCase();
-            if (!txt) return;
-
-            // Si el elemento tiene poco texto y coincide exactamente con los textos molestos, lo ocultamos de raíz
-            if (
-                txt === 'denunciar predicciones inadecuadas' ||
-                txt === 'report inappropriate predictions' ||
-                txt === 'más información' ||
-                txt === 'learn more' ||
-                (el.children.length === 0 && (txt.includes('denunciar predicciones') || txt.includes('fitbit edge') || txt.includes('¡recién lanzado!')))
-            ) {
-                el.style.setProperty('display', 'none', 'important');
-                el.style.setProperty('visibility', 'hidden', 'important');
-                el.style.setProperty('opacity', '0', 'important');
-                el.style.setProperty('pointer-events', 'none', 'important');
-            }
-        });
-
-        // Asegurar que la barra tenga bordes inferiores rectos SOLO cuando la lista de sugerencias esté realmente visible
-        const barraCapsula = document.querySelector('.RNNXgb');
-        const listaSugerencias = document.querySelector('.UUbT9');
-        if (barraCapsula && listaSugerencias) {
-            const desplegableAbierto = listaSugerencias.offsetHeight > 15;
-            if (desplegableAbierto) {
-                barraCapsula.style.setProperty('border-bottom-left-radius', '0px', 'important');
-                barraCapsula.style.setProperty('border-bottom-right-radius', '0px', 'important');
-            } else {
-                barraCapsula.style.setProperty('border-bottom-left-radius', '29px', 'important');
-                barraCapsula.style.setProperty('border-bottom-right-radius', '29px', 'important');
-            }
-        }
-
-        document.querySelectorAll('a').forEach(a => {
-            const texto = a.textContent.trim();
-            if (texto === 'Sobre Google' || texto === 'Tienda' || texto === 'About' || texto === 'Store') {
-                a.style.setProperty('display', 'none', 'important');
-            }
-        });
-
-        document.querySelectorAll('.o3j99').forEach(bloque => {
-            if (!bloque.classList.contains('n1xJcf')) {
-                bloque.style.setProperty('display', 'none', 'important');
-            }
-        });
-
-        // Asegurar que cualquier contenedor padre de iframes (menú de cuenta/apps) esté por encima del buscador
-        document.querySelectorAll('iframe').forEach(ifr => {
-            ifr.style.setProperty('z-index', '2147483647', 'important');
-            if (ifr.parentElement && ifr.parentElement !== document.body) {
-                ifr.parentElement.style.setProperty('z-index', '2147483647', 'important');
-            }
-        });
-    }
-
     function montarEstructura() {
         const contenedorA8 = document.querySelector('.A8SBwf');
         const barraCapsula = document.querySelector('.RNNXgb');
@@ -502,18 +452,109 @@
             const btn = document.createElement('button');
             btn.id = 'btn-buscar-izan';
             btn.type = 'submit';
-            btn.innerHTML = `
-              <span>Buscar </span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-              </svg>
-            `;
+            btn.innerHTML = '<span>Buscar </span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>';
 
             btn.addEventListener('click', () => formOriginal.submit());
             barraCapsula.insertAdjacentElement('afterend', btn);
         }
 
         igualarAnchoBarra();
+    }
+
+    function limpiarElementosSobrantes() {
+        const formOriginal = document.querySelector('form[action="/search"]');
+
+        // 1. Ocultar cualquier bloque hermano de la cabecera hasta <body> (elimina cualquier banner/anuncio actual o futuro)
+        const barraSuperior = document.querySelector('.n1xJcf') || document.getElementById('gb');
+        let nodoActual = barraSuperior;
+        while (nodoActual && nodoActual !== document.body && nodoActual.parentElement) {
+            Array.from(nodoActual.parentElement.children).forEach(hermano => {
+                if (hermano === nodoActual) return;
+                if (hermano.id === 'izan-contenedor-total') return;
+                if (hermano.tagName === 'SCRIPT' || hermano.tagName === 'STYLE') return;
+                if (formOriginal && (hermano === formOriginal || hermano.contains(formOriginal))) return;
+                if (hermano.matches('iframe, [role="dialog"], [role="menu"], [aria-modal="true"]')) return;
+                if (hermano.querySelector('iframe, [role="dialog"], [role="menu"], [aria-modal="true"], #gb, .n1xJcf')) return;
+
+                hermano.style.setProperty('display', 'none', 'important');
+            });
+            nodoActual = nodoActual.parentElement;
+        }
+
+        // 2. Ocultar cualquier hijo directo del <form> que no sea la barra de búsqueda (.A8SBwf)
+        if (formOriginal) {
+            Array.from(formOriginal.children).forEach(hijo => {
+                if (hijo.tagName === 'INPUT' && hijo.type === 'hidden') return;
+                if (hijo.classList.contains('A8SBwf') || hijo.querySelector('.A8SBwf')) return;
+                hijo.style.setProperty('display', 'none', 'important');
+            });
+        }
+
+        document.querySelectorAll('img[alt="Google"], svg[aria-label="Google"], #hplogo, .lnXdpd, .k1zIA, .LLD4me, .vcVZ7d, #prm, .SwDSDf, .SzZmKb, .NKcBbd').forEach(el => {
+            el.remove();
+        });
+
+        document.querySelectorAll('img, picture, canvas').forEach(img => {
+            if (!img.closest('#gb') && !img.closest('.n1xJcf') && !img.closest('.UUbT9') && !img.closest('[role="dialog"]')) {
+                img.style.setProperty('display', 'none', 'important');
+                img.remove();
+            }
+        });
+
+        document.querySelectorAll('.FPdoLc, .lJ9FBc, .tfB0Bf, .ijnCbb, .MG7lrf, .osc, .J9372d, [jsname="i377Ge"], [jsname="E2SX0e"], input[name="btnK"], input[name="btnI"]').forEach(el => {
+            el.style.setProperty('display', 'none', 'important');
+            el.style.setProperty('height', '0px', 'important');
+            el.style.setProperty('margin', '0px', 'important');
+            el.style.setProperty('padding', '0px', 'important');
+        });
+
+        document.querySelectorAll('form *, body > div *').forEach(el => {
+            if (el.id === 'izan-contenedor-total' || el.id === 'logo-izan' || el.id === 'btn-buscar-izan') return;
+            if (el.closest('#gb') || el.closest('.n1xJcf')) return;
+
+            const txt = (el.textContent || '').trim().toLowerCase();
+            if (!txt) return;
+
+            if (
+                txt === 'denunciar predicciones inadecuadas' ||
+                txt === 'report inappropriate predictions' ||
+                txt === 'más información' ||
+                txt === 'learn more' ||
+                (el.children.length === 0 && txt.includes('denunciar predicciones'))
+            ) {
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('visibility', 'hidden', 'important');
+                el.style.setProperty('opacity', '0', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
+            }
+        });
+
+        const barraCapsula = document.querySelector('.RNNXgb');
+        const listaSugerencias = document.querySelector('.UUbT9');
+        if (barraCapsula && listaSugerencias) {
+            const desplegableAbierto = listaSugerencias.offsetHeight > 15;
+            if (desplegableAbierto) {
+                barraCapsula.style.setProperty('border-bottom-left-radius', '0px', 'important');
+                barraCapsula.style.setProperty('border-bottom-right-radius', '0px', 'important');
+            } else {
+                barraCapsula.style.setProperty('border-bottom-left-radius', '29px', 'important');
+                barraCapsula.style.setProperty('border-bottom-right-radius', '29px', 'important');
+            }
+        }
+
+        document.querySelectorAll('a').forEach(a => {
+            const texto = a.textContent.trim();
+            if (texto === 'Sobre Google' || texto === 'Tienda' || texto === 'About' || texto === 'Store') {
+                a.style.setProperty('display', 'none', 'important');
+            }
+        });
+
+        document.querySelectorAll('iframe').forEach(ifr => {
+            ifr.style.setProperty('z-index', '2147483647', 'important');
+            if (ifr.parentElement && ifr.parentElement !== document.body) {
+                ifr.parentElement.style.setProperty('z-index', '2147483647', 'important');
+            }
+        });
     }
 
     function igualarAnchoBarra() {
@@ -556,8 +597,8 @@
 
     function aplicarCambios() {
         inyectarEstilos();
-        limpiarElementosSobrantes();
         montarEstructura();
+        limpiarElementosSobrantes();
         protegerTamanoMinimo();
     }
 
